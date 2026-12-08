@@ -2,7 +2,15 @@
 # Vulnerabilities are denied by default in cargo-deny; these tighten the rest (audit #10).
 unmaintained = "workspace"
 yanked = "deny"
-ignore = []
+ignore = [
+    # chrono unmaintained (RUSTSEC-2026-0543, added to RustSec 2026-11-17). A maintenance flag,
+    # not a vulnerability: every version is "affected" and no release exists to move to ("No safe
+    # upgrade is available"). An error here only because victauri-core and victauri-plugin use
+    # chrono directly (`unmaintained = "workspace"`); rmcp, schemars and serde_with pull it in
+    # too. cargo audit reports it as a warning, so audit.toml needs no entry.
+    # REVISIT BY 2027-05-19.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no maintained release exists; direct dependency of victauri-core and victauri-plugin, also pulled by rmcp, schemars and serde_with; maintenance flag, no known vulnerability" },
+]
 
 [licenses]
 allow = [

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Dependency advisories published after 0.10.4** (lockfile only, semver-compatible; root and
+  `examples/tauri3` lockfiles): `cookie` 0.18.2 → 0.18.3 (RUSTSEC-2026-0594, private-cookie
+  nonces can repeat in processes that fork; Victauri does not fork), `serde_json` 1.0.154 →
+  1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650), `url` 2.5.8 → 2.5.9 (RUSTSEC-2026-0592),
+  `rmcp` 3.8.0 → 3.9.0 (RUSTSEC-2026-0462, unbounded response buffering in Streamable HTTP
+  *clients*; Victauri builds only rmcp's server side), `rusqlite` 0.32.1 → 0.41.1 so that
+  `libsqlite3-sys` 0.30.1 → 0.39.1 (RUSTSEC-2026-0459, a CVE in the bundled C SQLite; reaches
+  only builds with the `bundled-sqlite` feature or the example apps), and `pin-project-lite`
+  0.2.17 → 0.2.19 (0.2.17 is yanked). `block-buffer` is held at 0.12.1, as 0.12.2 was inside a
+  3-day release hold. The plugin's rusqlite range (`>=0.32, <0.42`) is unchanged: the lockfile
+  now holds its newest end, and the `rusqlite-range` CI job proves the oldest (0.32.1) instead.
+  `deny.toml` ignores RUSTSEC-2026-0543 (chrono unmaintained; no maintained release exists).
+
 ## [0.10.4] - 2026-11-08
 
 A patch release: no public API is added or removed (`cargo semver-checks`, every library crate).
