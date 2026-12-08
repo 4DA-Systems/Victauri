@@ -505,10 +505,12 @@ jobs:
 
   # victauri-plugin accepts rusqlite `>=0.32, <0.42` so cargo unifies onto the app's own
   # rusqlite (`links = "sqlite3"` allows one libsqlite3-sys per build). The lockfile pins the
-  # OLD end; this job proves the NEW end: the security setters changed return type across the
-  # range (`SetupOutcome` in database.rs keeps them fail-closed on every version).
+  # NEW end (0.41: the libsqlite3-sys under every rusqlite before it bundles a SQLite with
+  # RUSTSEC-2026-0459), so every other job tests that; this job proves the OLD end: the security
+  # setters changed return type across the range (`SetupOutcome` in database.rs keeps them
+  # fail-closed on every version).
   rusqlite-range:
-    name: rusqlite range (newest)
+    name: rusqlite range (oldest)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -523,20 +525,20 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Move rusqlite to the newest version the range allows
-        # Fails if the update did not reach the newest minor the workspace range allows
-        # (`>=0.32, <0.42` in Cargo.toml) — otherwise this job would silently keep testing 0.32.
-        # Widen NEWEST together with the range.
+      - name: Move rusqlite to the oldest version the range allows
+        # Fails if the downgrade did not reach the oldest release the workspace range allows
+        # (`>=0.32, <0.42` in Cargo.toml) — otherwise this job would silently test the lockfile's
+        # 0.41 again. Move OLDEST together with the range's lower bound.
         env:
-          NEWEST: "0.41."
+          OLDEST: "0.32.1"
         run: |
-          cargo update -p rusqlite
+          cargo update -p rusqlite --precise "$OLDEST"
           resolved=$(grep -A1 '^name = "rusqlite"' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
           echo "rusqlite resolved to ${resolved:-<none>}"
-          case "$resolved" in
-            "$NEWEST"*) ;;
-            *) echo "::error::rusqlite resolved to '$resolved', expected $NEWEST* (the newest the range allows)"; exit 1 ;;
-          esac
+          if [ "$resolved" != "$OLDEST" ]; then
+            echo "::error::rusqlite resolved to '$resolved', expected $OLDEST (the oldest the range allows)"
+            exit 1
+          fi
 
       - name: Clippy (plugin, sqlite)
         run: cargo clippy -p victauri-plugin --all-targets --features sqlite -- -D warnings
